@@ -1,0 +1,44 @@
+const { exec } = require('child_process');
+
+// --- Configuration ---
+const IMAGE_NAME = 'my-react-app:prod';
+const HOST_PORT = 8080;
+const CONTAINER_PORT = 80;
+
+// --- Shell Commands ---
+const BUILD_COMMAND = `docker build -t ${IMAGE_NAME} .`;
+const RUN_COMMAND = `docker run -d -p ${HOST_PORT}:${CONTAINER_PORT} ${IMAGE_NAME}`;
+const CHECK_COMMAND = `docker ps -f ancestor=${IMAGE_NAME}`;
+const DOCKER_CLEANUP = `docker rm -f $(docker ps -aq --filter ancestor=${IMAGE_NAME})`;
+
+function runCommand(command, description) {
+    console.log(`\n=============================================`);
+    console.log(`| STEP: ${description}`);
+    console.log(`| COMMAND: ${command}`);
+    console.log(`=============================================`);
+
+    exec(command, (error, stdout, stderr) => {
+        if (error) {
+            console.error(`\n❌ ERROR executing step '${description}': ${error.message}`);
+            // console.error(stderr);
+            return;
+        }
+        console.log(`\n✅ Success.`);
+        console.log(stdout);
+
+        if (description === "Build optimized Docker Image (Multi-Stage)") {
+            console.log("Starting next step in 1 second...");
+            setTimeout(() => runCommand(RUN_COMMAND, "Run Container on Port " + HOST_PORT), 1000);
+        } else if (description === "Run Container on Port " + HOST_PORT) {
+            console.log(`\nYour React app is now running! Access it at: http://localhost:${HOST_PORT}`);
+            console.log("\nTo verify the container is running, run the following command manually:");
+            console.log(`> ${CHECK_COMMAND}`);
+            console.log("\nTo stop and remove the container manually, run:");
+            console.log(`> ${DOCKER_CLEANUP}`);
+        }
+    });
+}
+
+// --- Execution Start ---
+console.log("Starting Multi-Stage Docker Build and Run Script...");
+runCommand(BUILD_COMMAND, "Build optimized Docker Image (Multi-Stage)");
